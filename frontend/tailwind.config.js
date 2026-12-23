@@ -33,6 +33,9 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        // `font-outfit` is used on every page heading but was never declared,
+        // so the class resolved to nothing. Outfit is loaded in index.css.
+        outfit: ['Outfit', 'Inter', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',

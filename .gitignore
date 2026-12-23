@@ -87,3 +87,7 @@ logs/
 venv/
 env/
 ENV/
+
+# Manuscripts exported by the writing cycle into the working directory
+research_paper_*.tex
+research_paper_*.docx

@@ -98,9 +98,11 @@ async def require_api_key(x_api_key: str | None = Header(default=None)) -> str:
 
 _DEFAULT_DEV_ORIGINS = (
     "http://localhost:3000",   # CRA / Next.js default
-    "http://localhost:5173",   # Vite default
+    "http://localhost:5173",   # Vite dev server
+    "http://localhost:4173",   # Vite preview server
     "http://127.0.0.1:3000",
     "http://127.0.0.1:5173",
+    "http://127.0.0.1:4173",
 )
 
 

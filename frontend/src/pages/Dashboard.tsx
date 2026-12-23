@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
+import ErrorBanner from '../components/ErrorBanner';
 import { Play, Clipboard, Rocket, CheckCircle2 } from 'lucide-react';
 
 const Dashboard = () => {
@@ -9,15 +10,17 @@ const Dashboard = () => {
     domain: 'Biomedicine'
   });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
   const handleInitialize = async () => {
     setLoading(true);
+    setError(null);
     try {
       await workflowApi.initializeGoal(goal);
       setInitialized(true);
-    } catch (error) {
-      console.error("Init failed", error);
+    } catch (err) {
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }
@@ -37,6 +40,8 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {error && <ErrorBanner message={error} onRetry={handleInitialize} onDismiss={() => setError(null)} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left: Configuration */}

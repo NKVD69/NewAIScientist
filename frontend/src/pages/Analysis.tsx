@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
+import ErrorBanner from '../components/ErrorBanner';
 import { 
   BarChart3, 
   Upload, 
@@ -43,9 +44,7 @@ const Analysis = () => {
       setUploadProgress(100);
       setResults(analysisRes.data);
     } catch (err: any) {
-      console.error("Analysis failed", err);
-      const detail = err.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'The analysis failed.');
+      setError(describeError(err));
     } finally {
       setLoading(false);
       setTimeout(() => setUploadProgress(0), 1000);
@@ -160,12 +159,7 @@ const Analysis = () => {
 
         {/* Results Visualization Section */}
         <div className="lg:col-span-2 space-y-6">
-          {error && (
-            <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-xl flex items-start gap-3 text-sm text-amber-200">
-              <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-              <p>{error}</p>
-            </div>
-          )}
+          {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
 
           {!results && (
             <div className="glass-card h-full flex flex-col items-center justify-center text-center p-12 text-slate-500 space-y-4">

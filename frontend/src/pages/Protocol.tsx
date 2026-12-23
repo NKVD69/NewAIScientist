@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
+import ErrorBanner from '../components/ErrorBanner';
 import { 
   Beaker, 
   Code2, 
@@ -16,16 +17,18 @@ import HypothesisSelect, { useHypotheses } from '../components/HypothesisSelect'
 
 const Protocol = () => {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [protocol, setProtocol] = useState<any>(null);
   const hypotheses = useHypotheses();
 
   const handleDesign = async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await workflowApi.generateProtocol(hypotheses.selectedId);
       setProtocol(response.data);
-    } catch (error) {
-      console.error("Protocol generation failed", error);
+    } catch (err) {
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }
@@ -48,6 +51,8 @@ const Protocol = () => {
           </button>
         )}
       </div>
+
+      {error && <ErrorBanner message={error} onRetry={handleDesign} onDismiss={() => setError(null)} />}
 
       {!protocol && <HypothesisSelect {...hypotheses} disabled={loading} />}
 

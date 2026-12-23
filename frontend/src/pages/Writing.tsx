@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
+import ErrorBanner from '../components/ErrorBanner';
 import { 
   FileEdit, 
   FileText, 
@@ -16,16 +17,18 @@ import { cn } from '../utils/cn';
 
 const Writing = () => {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [manuscript, setManuscript] = useState<any>(null);
   const [exporting, setExporting] = useState<string | null>(null);
 
   const handleDraft = async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await workflowApi.runWriting();
       setManuscript(response.data);
-    } catch (error) {
-      console.error("Manuscript generation failed", error);
+    } catch (err) {
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }
@@ -56,6 +59,8 @@ const Writing = () => {
           </button>
         )}
       </div>
+
+      {error && <ErrorBanner message={error} onRetry={handleDraft} onDismiss={() => setError(null)} />}
 
       {loading && (
         <div className="flex flex-col items-center justify-center h-64 space-y-4">

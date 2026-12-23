@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
 
 export const useHypotheses = () => {
   const [hypotheses, setHypotheses] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [error, setError] = useState('');
 
   const reload = async () => {
     setStatus('loading');
@@ -15,18 +16,20 @@ export const useHypotheses = () => {
         data.some((h: any) => h.id === current) ? current : data[0]?.id ?? ''
       ));
       setStatus('ready');
-    } catch (error) {
-      console.error("Loading hypotheses failed", error);
+    } catch (err) {
+      // Say why the list is empty: "could not be loaded" alone leaves the
+      // reader unable to tell a stopped server from an empty session.
+      setError(describeError(err));
       setStatus('error');
     }
   };
 
   useEffect(() => { reload(); }, []);
 
-  return { hypotheses, selectedId, setSelectedId, status, reload };
+  return { hypotheses, selectedId, setSelectedId, status, error, reload };
 };
 
-const HypothesisSelect = ({ hypotheses, selectedId, setSelectedId, status, reload, disabled = false }:
+const HypothesisSelect = ({ hypotheses, selectedId, setSelectedId, status, error, reload, disabled = false }:
   ReturnType<typeof useHypotheses> & { disabled?: boolean }) => (
   <div className="glass-card p-6">
     <label htmlFor="hypothesis" className="block text-sm font-medium text-slate-400 mb-1">Hypothesis</label>
@@ -46,7 +49,7 @@ const HypothesisSelect = ({ hypotheses, selectedId, setSelectedId, status, reloa
         {status === 'ready' && 'No hypothesis yet. Generate some in phase 3 first.'}
         {status === 'error' && (
           <>
-            Hypotheses could not be loaded.{' '}
+            {error || 'Hypotheses could not be loaded.'}{' '}
             <button type="button" onClick={reload} className="text-sky-400 underline">Retry</button>
           </>
         )}

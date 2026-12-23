@@ -638,6 +638,12 @@ Supported databases: ['arxiv', 'pubmed', 'biorxiv', 'ieee_xplore', 'scopus']."""
         else:
             hyp = self.context_memory.hypotheses.get(hypothesis_id)
 
+        # An unknown ID used to fall through to `hyp.title` and raise
+        # AttributeError, which the API surfaced as a 500. Returning None lets
+        # the endpoint answer 404, which is what the caller can act on.
+        if hyp is None:
+            return None
+
         print(f"\n🧪 [Protocol Phase] Designing experiment for: {hyp.title}")
         protocol = await self.protocol_agent.design_experiment(hyp, self.context_memory.research_goal)
         await self.protocol_agent.power_analysis(protocol)

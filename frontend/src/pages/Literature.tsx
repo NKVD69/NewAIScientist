@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
+import ErrorBanner from '../components/ErrorBanner';
 import { 
   Search, 
   BookOpen, 
@@ -16,6 +17,7 @@ import { cn } from '../utils/cn';
 
 const Literature = () => {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [papers, setPapers] = useState<any[]>([]);
   const [searchParams, setSearchParams] = useState({
     maxResults: 5,
@@ -24,14 +26,15 @@ const Literature = () => {
 
   const handleSearch = async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await workflowApi.runLiterature(
         searchParams.maxResults, 
         searchParams.sources
       );
       setPapers(response.data.papers);
-    } catch (error) {
-      console.error("Literature search failed", error);
+    } catch (err) {
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }
@@ -64,6 +67,8 @@ const Literature = () => {
           </button>
         </div>
       </div>
+
+      {error && <ErrorBanner message={error} onRetry={handleSearch} onDismiss={() => setError(null)} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Filters & Sources Sidebar */}

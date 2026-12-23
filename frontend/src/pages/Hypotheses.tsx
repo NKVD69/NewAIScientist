@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { workflowApi } from '../services/api';
+import { workflowApi, describeError } from '../services/api';
+import ErrorBanner from '../components/ErrorBanner';
 import { 
   Lightbulb, 
   Trophy, 
@@ -17,17 +18,19 @@ import { cn } from '../utils/cn';
 
 const Hypotheses = () => {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [hypotheses, setHypotheses] = useState<any[]>([]);
 
   const handleGenerate = async () => {
     setLoading(true);
+    setError(null);
     try {
       await workflowApi.runHypotheses(5);
       // The generation response is a summary; the list has every field shown here.
       const response = await workflowApi.getHypotheses();
       setHypotheses(response.data);
-    } catch (error) {
-      console.error("Hypothesis generation failed", error);
+    } catch (err) {
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }
@@ -60,6 +63,8 @@ const Hypotheses = () => {
           </button>
         </div>
       </div>
+
+      {error && <ErrorBanner message={error} onRetry={handleGenerate} onDismiss={() => setError(null)} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Hypotheses List */}
