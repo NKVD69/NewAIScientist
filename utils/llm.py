@@ -33,6 +33,23 @@ def get_llm_usage_stats() -> dict:
     return dict(_llm_state)
 
 
+def _as_token_count(value: object) -> int:
+    """Coerce a provider-reported token count to a non-negative int.
+
+    ``usage.total_tokens`` is whatever the backend chose to put there. A
+    non-numeric value used to be added straight into the running total, which
+    then stayed corrupted for the rest of the process — and the budget
+    breaker reads that total, so a single malformed response disabled the
+    only spending ceiling in the system. Anything that is not a plain number
+    counts as zero.
+    """
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        if value is not None:
+            logger.debug("Ignoring non-numeric token count %r from provider.", value)
+        return 0
+    return max(0, int(value))
+
+
 # ---------------------------------------------------------------------------
 # Retry policy
 # ---------------------------------------------------------------------------
@@ -178,9 +195,9 @@ async def get_llm_completion(
     def _record_tokens(resp):
         prompt_toks = completion_toks = 0
         if hasattr(resp, "usage") and resp.usage:
-            toks = getattr(resp.usage, "total_tokens", 0) or 0
-            prompt_toks = getattr(resp.usage, "prompt_tokens", 0) or 0
-            completion_toks = getattr(resp.usage, "completion_tokens", 0) or 0
+            toks = _as_token_count(getattr(resp.usage, "total_tokens", 0))
+            prompt_toks = _as_token_count(getattr(resp.usage, "prompt_tokens", 0))
+            completion_toks = _as_token_count(getattr(resp.usage, "completion_tokens", 0))
             if not toks:
                 toks = prompt_toks + completion_toks
             _llm_state["total_tokens"] += toks
