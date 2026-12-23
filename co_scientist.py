@@ -637,6 +637,8 @@ Supported databases: ['arxiv', 'pubmed', 'biorxiv', 'ieee_xplore', 'scopus']."""
             hyp = top[0]
         else:
             hyp = self.context_memory.hypotheses.get(hypothesis_id)
+            if hyp is None:
+                return None
 
         print(f"\n🧪 [Protocol Phase] Designing experiment for: {hyp.title}")
         protocol = await self.protocol_agent.design_experiment(hyp, self.context_memory.research_goal)
@@ -680,6 +682,12 @@ Supported databases: ['arxiv', 'pubmed', 'biorxiv', 'ieee_xplore', 'scopus']."""
                 if (r.hypothesis_id, r.dataset) != (hyp.id, dataset_info.name)
             ] + results
             self.context_memory.interpretations[hyp.id] = interpretation
+            self.context_memory.analyses[hyp.id] = {
+                "dataset": dataset_info.name,
+                "results": results,
+                "skipped": skipped,
+                "interpretation": interpretation,
+            }
         else:
             print("   ⚠️ No dataset provided for analysis.")
             results, interpretation = [], "Analysis skipped: No dataset."

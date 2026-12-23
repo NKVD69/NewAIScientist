@@ -142,8 +142,12 @@ npm ci
 npm run dev
 ```
 
-L'interface demande la clé au premier appel refusé ; le bouton ⚙ permet de la
-changer. Elle reste dans l'onglet et n'est jamais compilée dans l'interface.
+L'interface guide la recherche en six étapes, du cadrage à la rédaction, et
+indique toujours la suivante. Elle relit la session sur le serveur : recharger
+la page ne perd pas les résultats, redémarrer le serveur, si.
+
+Elle demande la clé au premier appel refusé ; le bouton « Clé d'API » permet de
+la changer. Elle reste dans l'onglet et n'est jamais compilée dans l'interface.
 L'adresse de l'API se règle ainsi :
 
 | Variable | Défaut | Effet |

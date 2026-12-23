@@ -40,6 +40,9 @@ uploads/
 sessions/*.json
 # Hypotheses export produced by /session/export
 export.json
+# Manuscripts written by the writing cycle in the working directory
+research_paper_*.tex
+research_paper_*.docx
 
 # ---------------------------------------------------------------------------
 # Environment / secrets

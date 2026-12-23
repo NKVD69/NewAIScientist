@@ -1,3 +1,4 @@
+import type { Hypothesis, Paper, Results, Scoping, SessionState } from '../types';
 import axios from 'axios';
 import { getApiKey, UNAUTHORIZED_EVENT } from './apiKey';
 
@@ -27,34 +28,39 @@ api.interceptors.response.use(undefined, (error) => {
   return Promise.reject(error);
 });
 
+export interface GoalInput { title: string; description: string; domain: string }
+
 export const workflowApi = {
-  getState: () => api.get('/session/state'),
-  
-  getHypotheses: () => api.get('/session/hypotheses'),
-  
-  initializeGoal: (data: any) => api.post('/goal/initialize', data),
-  
+  getState: () => api.get<SessionState>('/session/state'),
+  getHypotheses: () => api.get<Hypothesis[]>('/session/hypotheses'),
+  getPapers: () => api.get<Paper[]>('/session/papers'),
+  getScoping: () => api.get<Scoping>('/session/scoping'),
+  getResults: () => api.get<Results>('/session/results'),
+
+  initializeGoal: (goal: GoalInput) => api.post('/goal/initialize', goal),
   runScoping: () => api.post('/workflow/scoping'),
-  
-  runLiterature: (maxResults = 5, sources = ['arxiv']) => 
+  runLiterature: (maxResults: number, sources: string[]) =>
     api.post('/workflow/literature', { max_results: maxResults, sources }),
-  
-  runHypotheses: (count = 5) => api.post('/workflow/hypotheses', { count }),
-  
+  runHypotheses: (count: number) => api.post('/workflow/hypotheses', { count }),
+  runReview: () => api.post('/workflow/review'),
+  // null lets the server size the tournament from the number of hypotheses.
+  runTournament: () => api.post('/workflow/tournament', { num_matches: null }),
+  runEvolution: () => api.post('/workflow/evolution'),
   generateProtocol: (hypothesisId: string) => api.post(`/workflow/protocol/${hypothesisId}`),
-  
-  runAnalysis: (hypothesisId: string, filePath: string | null = null) => 
+  runAnalysis: (hypothesisId: string, filePath: string) =>
     api.post(`/workflow/analysis/${hypothesisId}`, { file_path: filePath }),
-  
   runWriting: () => api.post('/workflow/writing'),
-  
+
   uploadCsv: (file: File) => {
     const formData = new FormData();
     formData.append('file', file);
-    return api.post('/upload/csv', formData, {
+    return api.post<{ path: string }>('/upload/csv', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
+
+  downloadManuscript: (format: 'docx' | 'tex') =>
+    api.get<Blob>(`/session/manuscript/${format}`, { responseType: 'blob' }),
 };
 
 export default api;
