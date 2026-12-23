@@ -56,6 +56,8 @@ class ContextMemory:
     datasets: dict[str, Any] = field(default_factory=dict)
     statistical_results: list = field(default_factory=list)
     interpretations: dict[str, str] = field(default_factory=dict)
+    # Last analysis of each hypothesis, as returned to the caller.
+    analyses: dict[str, dict] = field(default_factory=dict)
 
     # Phase 6: Writing
     manuscript: Any = None

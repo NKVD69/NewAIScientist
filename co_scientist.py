@@ -680,6 +680,12 @@ Supported databases: ['arxiv', 'pubmed', 'biorxiv', 'ieee_xplore', 'scopus']."""
                 if (r.hypothesis_id, r.dataset) != (hyp.id, dataset_info.name)
             ] + results
             self.context_memory.interpretations[hyp.id] = interpretation
+            self.context_memory.analyses[hyp.id] = {
+                "dataset": dataset_info.name,
+                "results": results,
+                "skipped": skipped,
+                "interpretation": interpretation,
+            }
         else:
             print("   ⚠️ No dataset provided for analysis.")
             results, interpretation = [], "Analysis skipped: No dataset."

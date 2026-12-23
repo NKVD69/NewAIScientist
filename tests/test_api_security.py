@@ -240,6 +240,59 @@ class TestAnalysisFilePathSafety:
             srv.scientist.context_memory.hypotheses.pop("h2", None)
 
 
+class TestSessionResults:
+    """What the React interface reads back after a reload."""
+
+    HEADERS = {"X-API-Key": "test-key-123"}
+
+    @pytest.fixture
+    def memory(self, monkeypatch):
+        from api import server as srv
+        from models.memory import ContextMemory
+        memory = ContextMemory()
+        monkeypatch.setattr(srv.scientist, "context_memory", memory)
+        return memory
+
+    def test_hypotheses_follow_the_selection_order(self, authed_client, memory):
+        from models.hypothesis import Hypothesis
+        memory.hypotheses = {
+            "lucky": Hypothesis(id="lucky", elo_rating=1365, rating_mu=1365, rating_sigma=92),
+            "solid": Hypothesis(id="solid", elo_rating=1342, rating_mu=1342, rating_sigma=48),
+        }
+        body = authed_client.get("/session/hypotheses", headers=self.HEADERS).json()
+        assert [h["id"] for h in body] == ["solid", "lucky"]
+        assert body[0]["rating_conservative"] == 1246
+        assert body[0]["rating_sigma"] == 48
+
+    def test_results_round_trip(self, authed_client, memory):
+        from models.hypothesis import ExperimentalProtocol, Manuscript
+        empty = authed_client.get("/session/results", headers=self.HEADERS).json()
+        assert empty == {"protocols": {}, "analyses": {}, "manuscript": None}
+
+        memory.experimental_protocols["h1"] = ExperimentalProtocol(title="P")
+        memory.analyses["h1"] = {"results": [], "skipped": ["too few rows"]}
+        memory.manuscript = Manuscript(title="M")
+        body = authed_client.get("/session/results", headers=self.HEADERS).json()
+        assert body["protocols"]["h1"]["title"] == "P"
+        assert body["analyses"]["h1"]["skipped"] == ["too few rows"]
+        assert body["manuscript"]["title"] == "M"
+
+    def test_manuscript_download(self, authed_client, memory):
+        from models.hypothesis import Manuscript
+        url = "/session/manuscript/tex"
+        assert authed_client.get(url).status_code == 401
+        assert authed_client.get(url, headers=self.HEADERS).status_code == 404
+        assert authed_client.get("/session/manuscript/exe", headers=self.HEADERS).status_code == 422
+
+        memory.manuscript = Manuscript(title="Mon titre")
+        r = authed_client.get(url, headers=self.HEADERS)
+        assert r.status_code == 200
+        assert "manuscript.tex" in r.headers["content-disposition"]
+        assert "Mon titre" in r.text
+        docx = authed_client.get("/session/manuscript/docx", headers=self.HEADERS)
+        assert docx.content[:2] == b"PK"
+
+
 # ===========================================================================
 # SSRF protection in rag_system
 # ===========================================================================

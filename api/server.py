@@ -17,11 +17,13 @@ Security:
 import json
 import logging
 import os
+import tempfile
 from dataclasses import asdict
 from datetime import datetime
+from typing import Literal
 
 import uvicorn
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -85,7 +87,8 @@ class HypothesisGenerationInput(BaseModel):
 
 
 class TournamentInput(BaseModel):
-    num_matches: int = 5
+    # None sizes the round from the number of hypotheses.
+    num_matches: int | None = 5
 
 
 class AnalysisInput(BaseModel):
@@ -121,12 +124,8 @@ async def get_state():
 
 @app.get("/session/hypotheses", dependencies=[Depends(require_api_key)])
 async def get_hypotheses():
-    """Returns all hypotheses sorted by Elo."""
-    hyps = sorted(
-        scientist.context_memory.hypotheses.values(),
-        key=lambda h: h.elo_rating,
-        reverse=True,
-    )
+    """Returns all hypotheses, in the order the orchestrator selects them (μ − 2σ)."""
+    hyps = scientist.top_hypotheses(len(scientist.context_memory.hypotheses))
     return [
         {
             "id": h.id,
@@ -134,6 +133,9 @@ async def get_hypotheses():
             "description": h.description,
             "mechanism": h.mechanism,
             "elo_rating": h.elo_rating,
+            "rating_sigma": h.rating_sigma,
+            "rating_conservative": h.rating_conservative,
+            "rating_matches": h.rating_matches,
             "novelty_level": h.novelty_level,
             "status": h.status.value,
             "testable_predictions": h.testable_predictions,
@@ -168,6 +170,37 @@ async def get_scoping_results():
         "research_questions": scientist.context_memory.research_questions,
         "conceptual_framework": scientist.context_memory.conceptual_framework,
     }
+
+
+@app.get("/session/results", dependencies=[Depends(require_api_key)])
+async def get_results():
+    """Protocols and analyses by hypothesis id, and the manuscript if there is one."""
+    ctx = scientist.context_memory
+    return {
+        "protocols": {hid: asdict(p) for hid, p in ctx.experimental_protocols.items()},
+        "analyses": ctx.analyses,
+        "manuscript": asdict(ctx.manuscript) if ctx.manuscript is not None else None,
+    }
+
+
+@app.get("/session/manuscript/{file_format}", dependencies=[Depends(require_api_key)])
+def download_manuscript(file_format: Literal["docx", "tex"]):
+    """Returns the current manuscript as a DOCX or LaTeX file."""
+    manuscript = scientist.context_memory.manuscript
+    if manuscript is None:
+        raise HTTPException(status_code=404, detail="No manuscript has been written yet")
+    agent = scientist.writing_agent
+    export = agent.export_to_docx if file_format == "docx" else agent.export_to_latex
+    with tempfile.TemporaryDirectory() as folder:
+        # The exporter picks another extension when python-docx is missing.
+        path = export(manuscript, os.path.join(folder, f"manuscript.{file_format}"))
+        with open(path, "rb") as f:
+            content = f.read()
+    return Response(
+        content,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{os.path.basename(path)}"'},
+    )
 
 
 # --------------------------------------------------------------------------

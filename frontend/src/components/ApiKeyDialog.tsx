@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { workflowApi } from '../services/api';
+import { Button } from './ui';
 import { getApiKey, setApiKey, UNAUTHORIZED_EVENT } from '../services/apiKey';
 
 const describeError = (error: unknown): string => {
@@ -14,10 +15,11 @@ const describeError = (error: unknown): string => {
   return "Le serveur ne répond pas correctement. Vérifiez qu'il est démarré et que son adresse est la bonne.";
 };
 
-const ApiKeyDialog = ({ open, onOpen, onClose }: {
+const ApiKeyDialog = ({ open, onOpen, onClose, onSaved }: {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  onSaved: () => void;
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [key, setKey] = useState('');
@@ -52,6 +54,7 @@ const ApiKeyDialog = ({ open, onOpen, onClose }: {
     try {
       await workflowApi.getState();
       onClose();
+      onSaved();
     } catch (error) {
       setMessage(describeError(error));
     } finally {
@@ -64,32 +67,28 @@ const ApiKeyDialog = ({ open, onOpen, onClose }: {
       ref={dialogRef}
       onClose={() => { setMessage(''); onClose(); }}
       aria-labelledby="api-key-title"
-      className="m-auto w-full max-w-md p-6 rounded-2xl bg-slate-900 border border-slate-700 text-slate-200 backdrop:bg-slate-950/70"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-panel p-6 text-ink backdrop:bg-black/50"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <h3 id="api-key-title" className="text-lg font-semibold">Accès à l'API</h3>
         <div>
-          <label htmlFor="api-key" className="block text-sm font-medium text-slate-400 mb-1">Clé d'API</label>
+          <label htmlFor="api-key" className="mb-1 block font-semibold">Clé d'API</label>
           <input
             id="api-key"
             type="password"
             autoComplete="off"
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+            className="field"
           />
-          <p className="text-xs text-slate-400 mt-2">
+          <p className="mt-2 text-sm text-muted">
             Une des clés définies dans API_KEYS sur le serveur. Elle est oubliée à la fermeture de l'onglet.
           </p>
         </div>
-        {message && <p role="alert" className="text-sm text-amber-300">{message}</p>}
+        {message && <p role="alert" className="rounded-lg bg-warn-soft px-4 py-3 text-warn">{message}</p>}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={onClose} className="px-4 py-2 text-slate-300 hover:bg-slate-800 rounded-lg">
-            Annuler
-          </button>
-          <button type="submit" disabled={checking} className="px-4 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white font-semibold rounded-lg">
-            {checking ? 'Vérification…' : 'Enregistrer'}
-          </button>
+          <Button secondary onClick={onClose}>Annuler</Button>
+          <Button type="submit" disabled={checking}>{checking ? 'Vérification…' : 'Enregistrer'}</Button>
         </div>
       </form>
     </dialog>
