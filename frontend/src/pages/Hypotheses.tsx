@@ -22,7 +22,9 @@ const Hypotheses = () => {
   const handleGenerate = async () => {
     setLoading(true);
     try {
-      const response = await workflowApi.runHypotheses(5);
+      await workflowApi.runHypotheses(5);
+      // The generation response is a summary; the list has every field shown here.
+      const response = await workflowApi.getHypotheses();
       setHypotheses(response.data);
     } catch (error) {
       console.error("Hypothesis generation failed", error);
@@ -121,7 +123,7 @@ const Hypotheses = () => {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>{hyp.reviews?.length || 0} Peer Reviews</span>
+                  <span>{hyp.num_reviews} Peer Reviews</span>
                 </div>
               </div>
             </div>

@@ -12,16 +12,17 @@ import {
   Cpu,
   Activity
 } from 'lucide-react';
-import { cn } from '../utils/cn';
+import HypothesisSelect, { useHypotheses } from '../components/HypothesisSelect';
 
 const Protocol = () => {
   const [loading, setLoading] = useState(false);
   const [protocol, setProtocol] = useState<any>(null);
+  const hypotheses = useHypotheses();
 
   const handleDesign = async () => {
     setLoading(true);
     try {
-      const response = await workflowApi.generateProtocol(''); // Uses top hypothesis as default
+      const response = await workflowApi.generateProtocol(hypotheses.selectedId);
       setProtocol(response.data);
     } catch (error) {
       console.error("Protocol generation failed", error);
@@ -40,12 +41,15 @@ const Protocol = () => {
         {!protocol && !loading && (
           <button 
             onClick={handleDesign}
-            className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-lg shadow-lg shadow-purple-900/40 transition-all flex items-center gap-2"
+            disabled={!hypotheses.selectedId}
+            className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-semibold rounded-lg shadow-lg shadow-purple-900/40 transition-all flex items-center gap-2"
           >
             <Beaker className="w-4 h-4" /> Design Formal Protocol
           </button>
         )}
       </div>
+
+      {!protocol && <HypothesisSelect {...hypotheses} disabled={loading} />}
 
       {loading && (
         <div className="flex flex-col items-center justify-center h-64 space-y-4">
@@ -70,7 +74,7 @@ const Protocol = () => {
                 <div>
                   <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3">Independent Variables (IV)</h4>
                   <div className="grid grid-cols-1 gap-2">
-                    {protocol.independent_variables.map((v: any, i: number) => (
+                    {protocol.variables.filter((v: any) => v.role === 'independent').map((v: any, i: number) => (
                       <div key={i} className="flex items-center gap-3 p-3 bg-slate-800/40 border border-slate-700/50 rounded-lg">
                         <div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>
                         <span className="text-sm font-medium text-slate-200">{v.name}</span>
@@ -99,7 +103,7 @@ const Protocol = () => {
                     <Activity className="w-5 h-5 text-emerald-400" />
                     <div>
                       <p className="text-xs text-slate-500 font-semibold uppercase">Power Analysis Verdict</p>
-                      <p className="text-sm text-slate-200">Required Sample Size: <span className="text-emerald-400 font-mono font-bold">n = {protocol.sample_size}</span></p>
+                      <p className="text-sm text-slate-200">Required Sample Size: <span className="text-emerald-400 font-mono font-bold">{protocol.sample_size ? `n = ${protocol.sample_size}` : 'not estimated'}</span></p>
                     </div>
                   </div>
                   <CheckCircle2 className="w-5 h-5 text-emerald-500" />

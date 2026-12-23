@@ -29,7 +29,7 @@ const Literature = () => {
         searchParams.maxResults, 
         searchParams.sources
       );
-      setPapers(response.data);
+      setPapers(response.data.papers);
     } catch (error) {
       console.error("Literature search failed", error);
     } finally {

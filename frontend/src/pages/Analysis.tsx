@@ -5,7 +5,7 @@ import {
   Upload, 
   Database, 
   Search, 
-  CheckCircle2, 
+  AlertTriangle, 
   FileSpreadsheet,
   Globe,
   PieChart,
@@ -14,11 +14,13 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import HypothesisSelect, { useHypotheses } from '../components/HypothesisSelect';
 
 const Analysis = () => {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<any>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const hypotheses = useHypotheses();
   const [activeTab, setActiveTab] = useState<'upload' | 'public'>('upload');
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -30,7 +32,7 @@ const Analysis = () => {
     try {
       const uploadRes = await workflowApi.uploadCsv(file);
       setUploadProgress(60);
-      const analysisRes = await workflowApi.runAnalysis('', uploadRes.data.path);
+      const analysisRes = await workflowApi.runAnalysis(hypotheses.selectedId, uploadRes.data.path);
       setUploadProgress(100);
       setResults(analysisRes.data);
     } catch (error) {
@@ -53,6 +55,7 @@ const Analysis = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Data Ingestion Section */}
         <div className="lg:col-span-1 space-y-6">
+          <HypothesisSelect {...hypotheses} disabled={loading} />
           <div className="glass-card overflow-hidden">
             <div className="flex border-b border-slate-800">
               <button 
@@ -82,8 +85,9 @@ const Analysis = () => {
                     <input 
                       type="file" 
                       accept=".csv"
+                      disabled={loading || !hypotheses.selectedId}
                       onChange={handleFileUpload}
-                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
                     />
                     <Upload className="w-10 h-10 text-slate-600 group-hover:text-sky-500 transition-colors mx-auto mb-4" />
                     <h4 className="text-slate-200 font-medium">Drop CSV Dataset</h4>
@@ -156,10 +160,17 @@ const Analysis = () => {
 
           {results && (
             <>
+              <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-xl flex items-start gap-3 text-sm text-amber-200">
+                <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                <p>
+                  These values are not computed from your file. The language model writes them from the column names alone, so do not use them as results.
+                </p>
+              </div>
+
               <div className="grid grid-cols-2 gap-6">
                 <div className="glass-card p-6">
                   <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-sky-400" /> Statistical Significance
+                    <Activity className="w-4 h-4 text-sky-400" /> Model-Written P-Values
                   </h4>
                   <div className="space-y-4">
                     {results.results.map((res: any, i: number) => (
@@ -177,11 +188,10 @@ const Analysis = () => {
                 </div>
 
                 <div className="glass-card p-6 flex flex-col justify-center items-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center mb-4">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-                  </div>
-                  <h4 className="text-slate-100 font-bold">Analysis Validated</h4>
-                  <p className="text-xs text-slate-500 mt-1">Significant effects detected in treatment groups.</p>
+                  <h4 className="text-slate-100 font-bold">Not validated</h4>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {results.results.length === 0 ? 'The model returned no test.' : `${results.results.length} test(s) listed, none computed.`}
+                  </p>
                 </div>
               </div>
 

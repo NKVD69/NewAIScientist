@@ -34,6 +34,9 @@ const Scoping = () => {
     );
   };
 
+  // The framework is raw LLM output: the key can be missing.
+  const variables: any[] = data?.framework?.variables ?? [];
+
   return (
     <div className="space-y-8 animate-in fade-in duration-700">
       <div className="flex items-center justify-between">
@@ -72,15 +75,14 @@ const Scoping = () => {
               <div className="prose prose-invert prose-sm">
                 <p className="font-semibold text-slate-100">Known Facts:</p>
                 <ul className="list-disc pl-4 space-y-1">
-                  {data.soa.known_facts.map((fact: string, i: number) => <li key={i}>{fact}</li>)}
+                  {data.state_of_art.known_facts.map((fact: string, i: number) => <li key={i}>{fact}</li>)}
                 </ul>
                 
                 <p className="font-semibold text-slate-100 mt-4">Identified Gaps:</p>
                 <div className="space-y-3">
-                  {data.soa.gaps.map((gap: any, i: number) => (
+                  {data.state_of_art.gaps.map((gap: string, i: number) => (
                     <div key={i} className="p-3 bg-amber-500/5 border border-amber-500/20 rounded-lg">
-                      <p className="text-amber-200 font-medium">{gap.title}</p>
-                      <p className="text-slate-400 text-xs mt-1">{gap.description}</p>
+                      <p className="text-amber-200 font-medium">{gap}</p>
                     </div>
                   ))}
                 </div>
@@ -151,13 +153,13 @@ const Scoping = () => {
           <div className="bg-slate-900/60 rounded-xl p-8 border border-slate-800 flex items-center justify-center min-h-[200px]">
             <div className="text-center space-y-4">
               <div className="flex gap-4 items-center justify-center">
-                {data.framework.variables.map((v: any, i: number) => (
-                  <React.Fragment key={v.id}>
+                {variables.map((v: any, i: number) => (
+                  <React.Fragment key={i}>
                     <div className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg shadow-xl">
-                      <span className="text-xs text-slate-500 block text-left uppercase mb-1 font-bold">{v.role}</span>
+                      <span className="text-xs text-slate-500 block text-left uppercase mb-1 font-bold">{v.type}</span>
                       <span className="text-slate-200 font-medium">{v.name}</span>
                     </div>
-                    {i < data.framework.variables.length - 1 && <ArrowRight className="text-slate-700" />}
+                    {i < variables.length - 1 && <ArrowRight className="text-slate-700" />}
                   </React.Fragment>
                 ))}
               </div>
