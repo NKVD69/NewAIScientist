@@ -1,12 +1,30 @@
 import axios from 'axios';
+import { getApiKey, UNAUTHORIZED_EVENT } from './apiKey';
 
-const API_BASE_URL = 'http://localhost:8000';
+// Same-origin by default: Vite proxies /api to the FastAPI server (see
+// vite.config.js), and a deployment is expected to do the same.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+api.interceptors.request.use((config) => {
+  const key = getApiKey();
+  if (key) {
+    config.headers.set('X-API-Key', key);
+  }
+  return config;
+});
+
+api.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401) {
+    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: error }));
+  }
+  return Promise.reject(error);
 });
 
 export const workflowApi = {
