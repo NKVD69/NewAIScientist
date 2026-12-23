@@ -30,6 +30,8 @@ api.interceptors.response.use(undefined, (error) => {
 export const workflowApi = {
   getState: () => api.get('/session/state'),
   
+  getHypotheses: () => api.get('/session/hypotheses'),
+  
   initializeGoal: (data: any) => api.post('/goal/initialize', data),
   
   runScoping: () => api.post('/workflow/scoping'),
