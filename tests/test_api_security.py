@@ -277,6 +277,10 @@ class TestSessionResults:
         assert body["analyses"]["h1"]["skipped"] == ["too few rows"]
         assert body["manuscript"]["title"] == "M"
 
+    def test_protocol_for_an_unknown_hypothesis_is_a_404(self, authed_client, memory):
+        r = authed_client.post("/workflow/protocol/unknown", headers=self.HEADERS)
+        assert r.status_code == 404
+
     def test_manuscript_download(self, authed_client, memory):
         from models.hypothesis import Manuscript
         url = "/session/manuscript/tex"
