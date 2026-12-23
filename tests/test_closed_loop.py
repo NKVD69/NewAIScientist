@@ -121,7 +121,7 @@ async def test_replication_agent_runs_multiverse():
         call_count["n"] += 1
         effect = 0.5 if call_count["n"] % 4 else -0.2   # 1 in 4 flips sign
         return sandbox_runner.SandboxResult(
-            stdout='SPEC_RESULT:{"effect": %s, "p_value": 0.01, "n": 60}' % effect,
+            stdout=f'SPEC_RESULT:{{"effect": {effect}, "p_value": 0.01, "n": 60}}',
             exit_code=0, backend=runtime,
         )
 
@@ -142,8 +142,10 @@ async def test_fragility_feeds_the_ranking_prior():
     from agents.ranking import RankingAgent
 
     agent = RankingAgent(use_local_llm=False, verify_citations=False)
-    robust = make_hypothesis("robust"); robust.multiverse_fragility = 0.05
-    fragile = make_hypothesis("fragile"); fragile.multiverse_fragility = 0.95
+    robust = make_hypothesis("robust")
+    robust.multiverse_fragility = 0.05
+    fragile = make_hypothesis("fragile")
+    fragile.multiverse_fragility = 0.95
 
     assert agent.get_rating(robust).mu > agent.get_rating(fragile).mu
 

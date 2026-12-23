@@ -3,8 +3,8 @@ Utility modules for the NewAIScientist system.
 """
 from .adjudication import adjudicate, format_verdict_report, parse_measurements
 from .llm import ensure_str, get_llm_completion, get_llm_usage_stats, parse_json_response
-from .safety import DANGEROUS_MODULES, check_code_safety
 from .novelty import NoveltyReport, assess_novelty
+from .safety import DANGEROUS_MODULES, check_code_safety
 from .sandbox_runner import isolation_report, run_sandboxed
 from .semantic_scholar import S2Paper, SemanticScholarClient, search_semantic_scholar
 

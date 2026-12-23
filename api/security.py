@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Iterable
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from fastapi import Header, HTTPException, status
 
@@ -135,7 +135,11 @@ def sanitise_filename(name: str, allowed_extensions: Iterable[str]) -> str:
     """Return a safe basename, or raise ``ValueError``.
 
     Steps:
-      - Strip any path components (``Path(name).name`` only).
+      - Strip any path components, POSIX *and* Windows style. A browser may
+        send ``C:\\Users\\me\\data.csv`` as the upload filename, and the server
+        it reaches is usually not Windows: ``Path().name`` alone would keep
+        the backslashes, so the name would be rejected rather than reduced to
+        its basename.
       - Reject if any forbidden char remains (slashes, NUL, control chars).
       - Reject if the extension is not in ``allowed_extensions``
         (compared case-insensitive, with or without leading dot).
@@ -143,7 +147,8 @@ def sanitise_filename(name: str, allowed_extensions: Iterable[str]) -> str:
     if not name:
         raise ValueError("empty filename")
 
-    base = Path(name).name  # strips any directory traversal
+    # Strip directory traversal under both path flavours, whatever the host OS.
+    base = PureWindowsPath(PurePosixPath(name).name).name
     if not base or base in (".", ".."):
         raise ValueError("invalid filename")
 

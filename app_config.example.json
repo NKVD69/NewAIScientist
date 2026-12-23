@@ -1,0 +1,18 @@
+{
+  "goal_title": "",
+  "goal_domain": "",
+  "goal_desc": "",
+  "constraints": "",
+  "source_type": [
+    "pubmed",
+    "arxiv",
+    "biorxiv"
+  ],
+  "num_hypotheses": 3,
+  "num_iterations": 1,
+  "max_papers": 3,
+  "entrez_email": "",
+  "llm_model_name": "openai/gpt-oss-20b",
+  "llm_api_key": "",
+  "ncbi_api_key": ""
+}

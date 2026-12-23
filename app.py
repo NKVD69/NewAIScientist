@@ -89,14 +89,28 @@ SESSIONS_DIR = "sessions"
 
 
 def load_config():
-    """Load configuration from file"""
+    """Load configuration from file.
+
+    ``app_config.json`` is local-only (git-ignored) because it holds the API
+    keys typed in the sidebar. Secrets therefore default to the environment,
+    so a fresh checkout works without the file. See app_config.example.json.
+    """
+    env_defaults = {
+        key: value
+        for key, value in (
+            ("llm_api_key", os.environ.get("OPENAI_API_KEY", "")),
+            ("ncbi_api_key", os.environ.get("NCBI_API_KEY", "")),
+            ("entrez_email", os.environ.get("ENTREZ_EMAIL", "")),
+        )
+        if value
+    }
     if os.path.exists(CONFIG_FILE):
         try:
             with open(CONFIG_FILE, encoding="utf-8") as f:
-                return json.load(f)
+                return {**env_defaults, **json.load(f)}
         except Exception as e:
             st.error(f"Erreur lors du chargement de la config: {e}")
-    return {}
+    return env_defaults
 
 
 def save_config(params):
