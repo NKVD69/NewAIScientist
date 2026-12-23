@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { 
   Bell, 
   Settings, 
@@ -7,8 +7,13 @@ import {
   Cpu,
   RefreshCw
 } from 'lucide-react';
+import ApiKeyDialog from './ApiKeyDialog';
 
 const Topbar = () => {
+  const [apiKeyOpen, setApiKeyOpen] = useState(false);
+  const openApiKey = useCallback(() => setApiKeyOpen(true), []);
+  const closeApiKey = useCallback(() => setApiKeyOpen(false), []);
+
   return (
     <header className="flex items-center justify-between px-8 py-4 bg-slate-900/40 border-b border-slate-800 backdrop-blur-md">
       <div>
@@ -37,7 +42,12 @@ const Topbar = () => {
           <button className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-full transition-all">
             <Bell className="w-5 h-5" />
           </button>
-          <button className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-full transition-all">
+          <button
+            onClick={openApiKey}
+            aria-label="Accès à l'API"
+            title="Accès à l'API"
+            className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-full transition-all"
+          >
             <Settings className="w-5 h-5" />
           </button>
           <div className="h-8 w-px bg-slate-800 mx-1"></div>
@@ -46,6 +56,7 @@ const Topbar = () => {
           </div>
         </div>
       </div>
+      <ApiKeyDialog open={apiKeyOpen} onOpen={openApiKey} onClose={closeApiKey} />
     </header>
   );
 };

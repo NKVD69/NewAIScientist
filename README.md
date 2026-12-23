@@ -127,6 +127,34 @@ Utilisez la commande suivante pour lancer l'application Streamlit :
 .venv\Scripts\python.exe -m streamlit run app.py
 ```
 
+#### Interface React (optionnelle)
+
+L'API FastAPI et l'interface React se lancent dans deux terminaux :
+
+```powershell
+# Terminal 1 : l'API, sur http://127.0.0.1:8000
+$env:API_KEYS = "une-longue-cle-aleatoire"
+.venv\Scripts\python.exe -m uvicorn api.server:app
+
+# Terminal 2 : l'interface, sur http://localhost:5173
+cd frontend
+npm ci
+npm run dev
+```
+
+L'interface demande la clé au premier appel refusé ; le bouton ⚙ permet de la
+changer. Elle reste dans l'onglet et n'est jamais compilée dans l'interface.
+L'adresse de l'API se règle ainsi :
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `API_PROXY_TARGET` | `http://127.0.0.1:8000` | Serveur vers lequel Vite relaie `/api` (`npm run dev` et `npm run preview`) |
+| `VITE_API_BASE_URL` | `/api` | Adresse appelée par le navigateur, fixée à la compilation. Si elle est sur une autre origine, ajoutez celle de l'interface à `CORS_ALLOWED_ORIGINS` côté serveur |
+
+En production, servez `frontend/dist` et relayez `/api/*` vers l'API en retirant
+le préfixe `/api`. Ne mettez jamais la clé dans une variable `VITE_*` : tout
+visiteur pourrait la lire.
+
 ## 🖥️ Utilisation de l'Interface
 
 1.  **Sidebar** :
