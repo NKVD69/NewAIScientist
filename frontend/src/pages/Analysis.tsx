@@ -16,7 +16,11 @@ import {
 import { cn } from '../utils/cn';
 import HypothesisSelect, { useHypotheses } from '../components/HypothesisSelect';
 
+const formatP = (p: number) => (p < 0.0001 ? 'p < 0.0001' : `p = ${p.toFixed(4)}`);
+const formatNumber = (value: number) => String(Number(value.toPrecision(4)));
+
 const Analysis = () => {
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<any>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -27,7 +31,10 @@ const Analysis = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    e.target.value = ''; // so the same file can be picked again
     setLoading(true);
+    setError('');
+    setResults(null);
     setUploadProgress(20);
     try {
       const uploadRes = await workflowApi.uploadCsv(file);
@@ -35,8 +42,10 @@ const Analysis = () => {
       const analysisRes = await workflowApi.runAnalysis(hypotheses.selectedId, uploadRes.data.path);
       setUploadProgress(100);
       setResults(analysisRes.data);
-    } catch (error) {
-      console.error("Analysis failed", error);
+    } catch (err: any) {
+      console.error("Analysis failed", err);
+      const detail = err.response?.data?.detail;
+      setError(typeof detail === 'string' ? detail : 'The analysis failed.');
     } finally {
       setLoading(false);
       setTimeout(() => setUploadProgress(0), 1000);
@@ -84,7 +93,7 @@ const Analysis = () => {
                   <div className="border-2 border-dashed border-slate-700 rounded-xl p-8 text-center hover:border-sky-500/50 transition-all group relative cursor-pointer">
                     <input 
                       type="file" 
-                      accept=".csv"
+                      accept=".csv,.tsv"
                       disabled={loading || !hypotheses.selectedId}
                       onChange={handleFileUpload}
                       className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
@@ -113,7 +122,7 @@ const Analysis = () => {
                     <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Supported Formats</h5>
                     <div className="flex items-center gap-2 text-xs text-slate-400">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
-                      <span>Standard CSV (UTF-8)</span>
+                      <span>CSV or TSV (comma, semicolon or tab)</span>
                     </div>
                   </div>
                 </div>
@@ -151,6 +160,13 @@ const Analysis = () => {
 
         {/* Results Visualization Section */}
         <div className="lg:col-span-2 space-y-6">
+          {error && (
+            <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-xl flex items-start gap-3 text-sm text-amber-200">
+              <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+              <p>{error}</p>
+            </div>
+          )}
+
           {!results && (
             <div className="glass-card h-full flex flex-col items-center justify-center text-center p-12 text-slate-500 space-y-4">
               <PieChart className="w-16 h-16 opacity-20" />
@@ -160,39 +176,54 @@ const Analysis = () => {
 
           {results && (
             <>
-              <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-xl flex items-start gap-3 text-sm text-amber-200">
-                <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-                <p>
-                  These values are not computed from your file. The language model writes them from the column names alone, so do not use them as results.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                <div className="glass-card p-6">
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-sky-400" /> Model-Written P-Values
-                  </h4>
-                  <div className="space-y-4">
-                    {results.results.map((res: any, i: number) => (
-                      <div key={i} className="flex justify-between items-center border-b border-slate-800/50 pb-2">
-                        <span className="text-sm text-slate-300 font-medium">{res.test_name}</span>
+              <div className="glass-card p-6">
+                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-sky-400" /> Statistical Tests
+                </h4>
+                {results.results.length === 0 && (
+                  <p className="text-sm text-slate-300">No statistical test was run on this file.</p>
+                )}
+                <div className="space-y-6">
+                  {results.results.map((res: any, i: number) => (
+                    <div key={i} className="border-b border-slate-800/50 pb-4 space-y-1">
+                      <div className="flex justify-between items-start gap-4">
+                        <span className="text-sm text-slate-200 font-medium break-words min-w-0">{res.test_name}</span>
                         <span className={cn(
-                          "text-xs font-mono font-bold",
-                          res.p_value < 0.05 ? "text-emerald-400" : "text-amber-400"
+                          "text-xs font-mono font-bold whitespace-nowrap",
+                          res.significant ? "text-emerald-400" : "text-amber-400"
                         )}>
-                          p = {res.p_value.toFixed(4)}
+                          {formatP(res.p_adjusted)} · {res.significant ? 'significant' : 'not significant'}
                         </span>
                       </div>
-                    ))}
+                      <p className="text-xs text-slate-400">{res.interpretation}</p>
+                      <p className="text-xs font-mono text-slate-400 break-words">
+                        {res.statistic_value !== null && `${res.statistic_name} = ${formatNumber(res.statistic_value)} · `}
+                        n = {res.n}
+                        {res.effect_size !== null && ` · ${res.effect_name} = ${formatNumber(res.effect_size)}`}
+                        {res.ci_low !== null && res.ci_high !== null &&
+                          ` · ${formatNumber(100 * (1 - res.alpha))}% CI [${formatNumber(res.ci_low)}, ${formatNumber(res.ci_high)}]`}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        alpha = {res.alpha}
+                        {res.correction !== 'none' && ` · ${res.correction} correction for ${results.results.length} tests, uncorrected ${formatP(res.p_value)}`}
+                      </p>
+                      {res.warnings.map((warning: string, j: number) => (
+                        <p key={j} className="text-xs text-amber-300 flex items-start gap-2">
+                          <AlertTriangle className="w-4 h-4 flex-shrink-0" /> {warning}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                {results.skipped.length > 0 && (
+                  <div className="mt-4 text-xs text-amber-300 space-y-1">
+                    <p className="font-bold">Not run</p>
+                    {results.skipped.map((reason: string, i: number) => <p key={i}>{reason}</p>)}
                   </div>
-                </div>
-
-                <div className="glass-card p-6 flex flex-col justify-center items-center text-center">
-                  <h4 className="text-slate-100 font-bold">Not validated</h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {results.results.length === 0 ? 'The model returned no test.' : `${results.results.length} test(s) listed, none computed.`}
-                  </p>
-                </div>
+                )}
+                <p className="mt-4 text-xs text-slate-500">
+                  Computed from your file. The language model chose the tests and columns: check that they answer your question, and that each row is an independent observation.
+                </p>
               </div>
 
               <div className="glass-card p-6">

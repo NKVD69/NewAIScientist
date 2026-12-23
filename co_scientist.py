@@ -55,6 +55,7 @@ from utils import bradley_terry as bt
 from utils.budget import BudgetTracker, enable_from_env
 from utils.convergence import ConvergenceTracker
 from utils.pipeline import FailurePolicy, TaskSpec
+from utils.stat_tests import CORRECTIONS, format_result, load_dataset
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +68,6 @@ from utils.llm import get_llm_completion as _get_llm_completion  # noqa: F401, E
 from utils.llm import get_llm_usage_stats  # noqa: F401, E402
 from utils.llm import parse_json_response as _parse_json_response  # noqa: F401, E402
 from utils.safety import check_code_safety as _check_code_safety  # noqa: F401, E402
-
-try:
-    import pandas as pd
-except ImportError:
-    pd = None
-
 
 # ============================================================================
 # MAIN CO-SCIENTIST SYSTEM
@@ -663,24 +658,56 @@ Supported databases: ['arxiv', 'pubmed', 'biorxiv', 'ieee_xplore', 'scopus']."""
             return None
 
         pd_df = None
-        if file_path and os.path.exists(file_path) and pd is not None:
+        if file_path and os.path.exists(file_path):
             dataset_info = await self.analysis_agent.load_csv(file_path)
             self.context_memory.datasets[dataset_info.id] = dataset_info
-            pd_df = pd.read_csv(file_path)
+            pd_df = load_dataset(file_path)
 
         print(f"\n📊 [Analysis Phase] Analyzing data for: {hyp.title}")
-        plan = AnalysisPlan(primary_analysis=f"Test {hyp.title} effects")
+        plan = self._analysis_plan(hyp)
+        skipped: list[str] = []
 
         if pd_df is not None:
-            results = await self.analysis_agent.run_statistical_tests(pd_df, plan)
+            results, skipped = await self.analysis_agent.run_statistical_tests(pd_df, plan, hyp)
+            for result in results:
+                result.hypothesis_id = hyp.id
+                result.dataset = dataset_info.name
             interpretation = await self.analysis_agent.interpret_results(results, hyp)
-            self.context_memory.statistical_results.extend(results)
+            # Analysing the same file again replaces its results instead of
+            # listing the same evidence twice in the manuscript.
+            self.context_memory.statistical_results = [
+                r for r in self.context_memory.statistical_results
+                if (r.hypothesis_id, r.dataset) != (hyp.id, dataset_info.name)
+            ] + results
             self.context_memory.interpretations[hyp.id] = interpretation
         else:
             print("   ⚠️ No dataset provided for analysis.")
             results, interpretation = [], "Analysis skipped: No dataset."
 
-        return {"results": results, "interpretation": interpretation}
+        return {"results": results, "skipped": skipped, "interpretation": interpretation}
+
+    def _analysis_plan(self, hyp: Hypothesis) -> AnalysisPlan:
+        """The protocol's tests, alpha and correction when there is one."""
+        plan = AnalysisPlan(primary_analysis=f"Test {hyp.title} effects", corrections="holm")
+        protocol = self.context_memory.experimental_protocols.get(hyp.id)
+        if protocol is not None:
+            plan.statistical_tests = list(protocol.statistical_tests or [])
+            if 0 < protocol.alpha_level < 1:
+                plan.alpha_level = protocol.alpha_level
+            # "none" is the protocol's default, not a decision: keep Holm.
+            correction = str(protocol.corrections).strip().lower()
+            if correction in CORRECTIONS and correction != "none":
+                plan.corrections = correction
+        return plan
+
+    def _computed_results(self) -> list[str]:
+        """Every computed test, one line each, with the hypothesis it bears on."""
+        lines = []
+        for r in self.context_memory.statistical_results:
+            hyp = self.context_memory.hypotheses.get(r.hypothesis_id)
+            source = f"[{hyp.title if hyp else 'unknown hypothesis'}; {r.dataset}]"
+            lines.append(f"{source} {format_result(r)}")
+        return lines
 
     # ------------------------------------------------------------------
     # HYPOTHESIS MUTATION (PATCH endpoint)
@@ -715,13 +742,16 @@ Supported databases: ['arxiv', 'pubmed', 'biorxiv', 'ieee_xplore', 'scopus']."""
         top_hyps = self.top_hypotheses(len(self.context_memory.hypotheses) or 1)
         best_hyp = top_hyps[0] if top_hyps else None
 
+        computed = self._computed_results()
         sections = {}
         for stype in ["abstract", "introduction", "methods", "results", "discussion", "conclusion"]:
             context = {
-                "results": self.context_memory.statistical_results,
+                "results": computed or "No statistical test was run.",
                 "literature": self.context_memory.literature_context[:3],
             }
             sec = await self.writing_agent.draft_section(stype, goal, best_hyp, context)
+            if stype == "results":
+                sec.computed_results = computed or ["No statistical test was run."]
             sections[stype] = sec
 
         manuscript = await self.writing_agent.compile_manuscript(

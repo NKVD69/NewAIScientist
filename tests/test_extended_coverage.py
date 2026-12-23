@@ -14,7 +14,6 @@ from agents.generation import GenerationAgent
 from agents.literature import LiteratureAgent
 from co_scientist import CoScientist
 from models.hypothesis import (
-    AnalysisPlan,
     DatasetInfo,
     Hypothesis,
     ResearchGoal,
@@ -65,22 +64,6 @@ class TestAnalysisAgentExtended:
         with patch("agents.analysis.get_llm_completion", return_value=mock_response):
             report = await agent.run_exploratory_analysis(df)
             assert report == "Exploratory report"
-
-    async def test_run_statistical_tests(self, agent):
-        df = pd.DataFrame({"A": [1, 2], "B": [3, 4]})
-        plan = AnalysisPlan(primary_analysis="Test A vs B")
-        agent.llm_client = MagicMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = json.dumps({
-            "t-test": {"statistic": 2.5, "p_value": 0.04, "significant": True, "interpretation": "Sig"}
-        })
-
-        with patch("agents.analysis.get_llm_completion", return_value=mock_response):
-            results = await agent.run_statistical_tests(df, plan)
-            assert len(results) == 1
-            assert results[0].test_name == "t-test"
-            assert results[0].significant is True
 
     async def test_interpret_results(self, agent):
         results = [StatisticalResult(test_name="t-test", statistic_value=2.5, p_value=0.04, significant=True)]

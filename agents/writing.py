@@ -23,6 +23,17 @@ from .base import BaseAgent
 
 logger = logging.getLogger(__name__)
 
+COMPUTED_HEADING = "Computed statistical results"
+
+_LATEX_SPECIALS = str.maketrans({
+    "\\": r"\textbackslash{}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
+    "<": r"\textless{}", ">": r"\textgreater{}", **{c: "\\" + c for c in "&%$#_{}"},
+})
+
+
+def _escape_latex(text: str) -> str:
+    return text.translate(_LATEX_SPECIALS)
+
 
 class WritingAgent(BaseAgent):
     """Drafts and compiles scientific manuscripts."""
@@ -47,6 +58,8 @@ Hypothesis: {hypothesis.title if hypothesis else 'N/A'}
 Context/Data: {context if context else 'N/A'}
 
 Write a rigorous, professional scientific {section_type}.
+The only statistical results are those listed under "results" in the context: quote them unchanged and
+never state another p-value, statistic, sample size or effect. If no test was run, say so plainly.
 Use academic tone, citations like (Author et al., Year) if citations are provided in context.
 Return ONLY the text content of the section."""
 
@@ -137,6 +150,11 @@ Return ONLY the text content of the section."""
                 else:
                     latex += r"\section{" + sec.title + "}\n"
                     latex += sec.content + "\n\n"
+                    if sec.computed_results:
+                        latex += r"\subsection*{" + COMPUTED_HEADING + "}\n" + r"\begin{itemize}" + "\n"
+                        for line in sec.computed_results:
+                            latex += r"\item {}" + _escape_latex(line) + "\n"
+                        latex += r"\end{itemize}" + "\n\n"
 
         latex += r"\begin{thebibliography}{99}" + "\n"
         for i, ref in enumerate(manuscript.references, 1):
@@ -163,6 +181,8 @@ Return ONLY the text content of the section."""
                 f.write(f"TITLE: {manuscript.title}\n\n")
                 for sec in manuscript.sections.values():
                     f.write(f"--- {sec.title} ---\n{sec.content}\n\n")
+                    if sec.computed_results:
+                        f.write(f"{COMPUTED_HEADING}\n" + "\n".join(sec.computed_results) + "\n\n")
             return filename.replace(".docx", ".txt")
 
         doc = docx.Document()
@@ -174,6 +194,10 @@ Return ONLY the text content of the section."""
                 sec = manuscript.sections[sec_name]
                 doc.add_heading(sec.title, level=1)
                 doc.add_paragraph(sec.content)
+                if sec.computed_results:
+                    doc.add_heading(COMPUTED_HEADING, level=2)
+                    for line in sec.computed_results:
+                        doc.add_paragraph(line, style='List Bullet')
 
         doc.add_heading("References", level=1)
         for i, ref in enumerate(manuscript.references, 1):

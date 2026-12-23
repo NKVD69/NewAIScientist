@@ -110,7 +110,7 @@ const Writing = () => {
 
           {/* Manuscript Viewer */}
           <div className="lg:col-span-3 space-y-8 pb-20">
-            <div className="glass-card p-10 bg-slate-100 text-slate-900 font-serif leading-relaxed shadow-white/5">
+            <div className="rounded-2xl p-10 bg-slate-100 text-slate-900 font-serif leading-relaxed shadow-white/5">
               <h1 className="text-3xl font-bold mb-8 text-center border-b border-slate-200 pb-8">{manuscript.title}</h1>
               
               {sections.map(section => (
@@ -119,6 +119,16 @@ const Writing = () => {
                   <div className="text-slate-700 space-y-4 text-justify">
                     {manuscript.sections[section.id]?.content || `Drafting ${section.label}...`}
                   </div>
+                  {manuscript.sections[section.id]?.computed_results?.length > 0 && (
+                    <div className="mt-6 text-sm text-slate-700">
+                      <h3 className="font-bold mb-2 text-slate-800">Computed statistical results</h3>
+                      <ul className="list-disc pl-5 space-y-2 break-words">
+                        {manuscript.sections[section.id].computed_results.map((line: string, i: number) => (
+                          <li key={i}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               ))}
 

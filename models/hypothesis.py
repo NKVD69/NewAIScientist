@@ -366,12 +366,29 @@ class AnalysisPlan:
 
 @dataclass
 class StatisticalResult:
-    """Result of a single statistical test"""
+    """Result of a single statistical test, computed by ``utils.stat_tests``.
+
+    ``None`` means "not defined for this test", never "zero".
+    """
     test_name: str = ""
-    statistic_value: float = 0.0
+    statistic_value: float | None = None
     p_value: float = 1.0
-    significant: bool = False
+    significant: bool = False  # after correction, at ``alpha``
     interpretation: str = ""
+    statistic_name: str = "statistic"
+    p_adjusted: float = 1.0
+    correction: str = "none"
+    alpha: float = 0.05
+    columns: list[str] = field(default_factory=list)
+    n: int = 0
+    effect_name: str = ""
+    effect_size: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+    warnings: list[str] = field(default_factory=list)
+    # What was tested, set by the orchestrator.
+    hypothesis_id: str = ""
+    dataset: str = ""
 
 
 @dataclass
@@ -398,6 +415,8 @@ class ManuscriptSection:
     section_type: str = ""  # abstract, introduction, methods, results, discussion, conclusion
     title: str = ""
     content: str = ""
+    # Lines written by the code, not the model, for readers to check the prose against.
+    computed_results: list[str] = field(default_factory=list)
 
 
 @dataclass
