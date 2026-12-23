@@ -35,7 +35,7 @@ class TestSanitiseFilename:
         assert sanitise_filename("../etc/passwd.csv", (".csv",)) == "passwd.csv"
 
     def test_strips_backslash_path(self):
-        assert sanitise_filename("C:\\\\Windows\\\\evil.csv", (".csv",)) == "evil.csv"
+        assert sanitise_filename("C:\\Windows\\evil.csv", (".csv",)) == "evil.csv"
 
     def test_rejects_empty(self):
         with pytest.raises(ValueError):

@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from co_scientist import CoScientist
-from utils.pipeline import FailurePolicy, PipelineReport
 from models import Hypothesis, ResearchGoal
+from utils.pipeline import FailurePolicy, PipelineReport
 
 
 class TestCoScientistOrchestration:

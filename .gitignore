@@ -47,6 +47,9 @@ export.json
 .env
 .env.*
 !.env.example
+# Local Streamlit settings: holds the NCBI/LLM API keys typed in the sidebar.
+# Copy app_config.example.json to app_config.json to get started.
+app_config.json
 
 # ---------------------------------------------------------------------------
 # IDE / editor

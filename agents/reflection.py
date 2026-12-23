@@ -138,7 +138,7 @@ class ReflectionAgent(BaseAgent):
 
         # Step 2: Parallel specialized reviews
         reviewer_tasks = []
-        for persona_key, persona in _REVIEWER_PERSONAS.items():
+        for persona in _REVIEWER_PERSONAS.values():
             reviewer_tasks.append(
                 self._run_single_reviewer(hypothesis, goal, persona, entity_report)
             )

@@ -399,7 +399,7 @@ def quality_weight(
     # Evidence hierarchy from S2 publication types: a meta-analysis and a
     # case report are not interchangeable evidence.
     evidence = paper.get("evidence_weight")
-    if isinstance(evidence, (int, float)) and evidence > 0:
+    if isinstance(evidence, int | float) and evidence > 0:
         weight *= float(evidence)
 
     return round(max(0.2, min(2.0, weight)), 3)

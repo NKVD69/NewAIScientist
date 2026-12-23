@@ -110,6 +110,16 @@ Le système est pré-configuré pour fonctionner avec **LM Studio** ou **Ollama*
 - **URL par défaut** : `http://127.0.0.1:1234/v1`
 - **Modèle** : Configurable dans l'interface (ex: `mistral-7b`, `llama-3`).
 
+`app_config.json` contient les clés API saisies dans la barre latérale ; il
+n'est donc **pas** versionné. Partez de l'exemple fourni :
+
+```powershell
+copy app_config.example.json app_config.json
+```
+
+Les secrets peuvent aussi rester hors fichier : `OPENAI_API_KEY`,
+`NCBI_API_KEY` et `ENTREZ_EMAIL` servent de valeurs par défaut.
+
 ### 3. Lancement de l'Interface
 Utilisez la commande suivante pour lancer l'application Streamlit :
 

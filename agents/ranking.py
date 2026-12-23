@@ -127,7 +127,7 @@ class RankingAgent(BaseAgent):
         if not hyp.reviews:
             return None
         vals = [getattr(r, attr, None) for r in hyp.reviews]
-        vals = [v for v in vals if isinstance(v, (int, float))]
+        vals = [v for v in vals if isinstance(v, int | float)]
         return sum(vals) / len(vals) if vals else None
 
     @staticmethod

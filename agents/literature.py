@@ -19,11 +19,10 @@ from typing import Any
 
 import config
 from models.hypothesis import ResearchGoal
+from utils.literature_hygiene import apply_hygiene, screen_corpus
 from utils.llm import get_llm_completion, parse_json_response
 
 from .base import BaseAgent
-
-from utils.literature_hygiene import apply_hygiene, screen_corpus
 
 logger = logging.getLogger(__name__)
 

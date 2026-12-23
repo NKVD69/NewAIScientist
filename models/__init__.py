@@ -2,6 +2,13 @@
 Data models for the NewAIScientist system.
 Re-exports all core dataclasses for convenience.
 """
+from .experiment import (
+    ExperimentKind,
+    ExperimentRun,
+    Measurement,
+    Verdict,
+    VerdictStatus,
+)
 from .hypothesis import (
     AnalysisPlan,
     Claim,
@@ -24,13 +31,6 @@ from .hypothesis import (
     UserFeedback,
     Variable,
     VariableRole,
-)
-from .experiment import (
-    ExperimentKind,
-    ExperimentRun,
-    Measurement,
-    Verdict,
-    VerdictStatus,
 )
 from .memory import ContextMemory, TournamentMatch
 

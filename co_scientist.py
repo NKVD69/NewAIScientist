@@ -19,10 +19,6 @@ import os
 import random
 from dataclasses import asdict
 from typing import Any
-from utils import bradley_terry as bt
-from utils.budget import BudgetTracker, enable_from_env
-from utils.convergence import ConvergenceTracker
-from utils.pipeline import FailurePolicy, TaskSpec
 
 # Re-exported for legacy callers (e.g. scripts/generate_paper.py).
 import config  # noqa: F401
@@ -34,15 +30,15 @@ from agents import (
     GraphAgent,
     LiteratureAgent,
     MetaReviewAgent,
+    PreregistrationAgent,
     ProtocolAgent,
     ProximityAgent,
     RankingAgent,
     ReflectionAgent,
+    ReplicationAgent,
     ScopingAgent,
     SupervisorAgent,
     WritingAgent,
-    PreregistrationAgent,
-    ReplicationAgent,
 )
 from models import (
     AnalysisPlan,
@@ -55,6 +51,10 @@ from models import (
     TournamentMatch,
     UserFeedback,
 )
+from utils import bradley_terry as bt
+from utils.budget import BudgetTracker, enable_from_env
+from utils.convergence import ConvergenceTracker
+from utils.pipeline import FailurePolicy, TaskSpec
 
 logger = logging.getLogger(__name__)
 

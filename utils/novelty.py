@@ -345,7 +345,7 @@ async def assess_novelty(
             )
             for chunk in chunks or []:
                 score = chunk.get("score")
-                if isinstance(score, (int, float)) and 0.0 <= score <= 1.0:
+                if isinstance(score, int | float) and 0.0 <= score <= 1.0:
                     local_max = max(local_max, float(score))
                 else:
                     local_max = max(
