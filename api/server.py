@@ -32,6 +32,7 @@ from api.security import (
     sanitise_filename,
 )
 from co_scientist import CoScientist
+from utils.stat_tests import StatisticsError
 
 logger = logging.getLogger(__name__)
 
@@ -282,9 +283,12 @@ async def run_analysis(hypothesis_id: str, input: AnalysisInput):
             )
         resolved_path = str(resolved)
 
-    result = await scientist.run_analysis_cycle(
-        hypothesis_id=hypothesis_id, file_path=resolved_path,
-    )
+    try:
+        result = await scientist.run_analysis_cycle(
+            hypothesis_id=hypothesis_id, file_path=resolved_path,
+        )
+    except StatisticsError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not result:
         raise HTTPException(status_code=404, detail="Hypothesis not found")
     return result
